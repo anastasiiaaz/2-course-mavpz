@@ -13,6 +13,7 @@ erDiagram
     Customer ||--o{ Ticket : "purchases"
     Ticket ||--o| Payment : "requires"
     Customer }o--o{ Event : "favourites"
+    Promocode |o--o{ Ticket : "applied to"
     Customer ||--o{ Review : "writes"
      Ticket ||--o{ Email_log : "has delivery attempts"
     Event ||--o{ Review : "receives"
@@ -56,6 +57,7 @@ erDiagram
         int event_id FK
         int customer_id FK
         int seat_id FK
+        int promocode_id FK "nullable"
         decimal ticket_price
         string status
     }
@@ -82,6 +84,12 @@ erDiagram
         int rating
         string comment
         datetime created_at
+    }
+    Promocode {
+        int promocode_id PK
+        string code
+        int discount_percentage
+        datetime valid_until
     }
 
     Email_log {
