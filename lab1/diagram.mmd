@@ -13,8 +13,8 @@ erDiagram
     Customer ||--o{ Ticket : "purchases"
     Ticket ||--o| Payment : "requires"
     Customer }o--o{ Event : "favourites"
-    
     Customer ||--o{ Review : "writes"
+     Ticket ||--o{ Email_log : "has delivery attempts"
     Event ||--o{ Review : "receives"
 
     Location {
@@ -81,5 +81,13 @@ erDiagram
         int event_id FK
         int rating
         string comment
+        datetime created_at
+    }
+
+    Email_log {
+        int log_id PK
+        int ticket_id FK
+        string status
+        int attempts
         datetime created_at
     }
