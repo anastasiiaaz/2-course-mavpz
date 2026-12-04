@@ -33,6 +33,7 @@ erDiagram
         datetime event_date
         time start_time
         string event_name
+        string status
     }
 
     Event_categories {
@@ -60,6 +61,7 @@ erDiagram
         int promocode_id FK "nullable"
         decimal ticket_price
         string status
+        datetime reserved_until
     }
 
     Payment {
