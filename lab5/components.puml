@@ -1,0 +1,174 @@
+@startuml components_event_ticketing
+title Event Ticketing System — Component Diagram (вертикальні модулі)
+skinparam componentStyle uml2
+skinparam nodesep 25
+skinparam ranksep 70
+skinparam defaultFontSize 12
+skinparam shadowing false
+left to right direction
+
+actor "Guest / Customer / Admin" as User
+
+rectangle "Event Ticketing System" {
+
+  component "Web UI" as UI
+
+  component "Backend" as BE {
+    portin "HTTP in" as pHttp
+    portout "PSP out" as pPsp
+    portout "email out" as pMail
+    portout "SQL identity" as pS1
+    portout "SQL catalog" as pS2
+    portout "SQL promotions" as pS3
+    portout "SQL booking" as pS4
+    portout "SQL payments" as pS5
+    portout "SQL reviews" as pS6
+    portout "SQL notifications" as pS7
+
+    component "API Gateway\n(Router, AuthMiddleware)" as GW
+
+    package "Identity" {
+      component AuthController as AuthC
+      component AuthService as AuthS
+      component CustomerRepository as CustR
+    }
+    package "Catalog" {
+      component EventController as EvC
+      component EventService as EvS
+      component EventRepository as EvR
+      component LocationRepository as LocR
+    }
+    package "Promotions" {
+      component PromoController as PrC
+      component PromoService as PrS
+      component PromocodeRepository as PrR
+    }
+    package "Booking" {
+      component BookingController as BkC
+      component ReservationExpiryJob as BkJ
+      component BookingService as BkS
+      component SeatRepository as SeatR
+      component TicketRepository as TckR
+    }
+    package "Payments" {
+      component PaymentService as PaySvc
+      component PaymentRepository as PayR
+    }
+    package "Reviews" {
+      component ReviewController as RvC
+      component ReviewService as RvS
+      component ReviewRepository as RvR
+    }
+    package "Administration" {
+      component AdminController as AdC
+      component AdminService as AdS
+    }
+    package "Notifications" {
+      component EmailRetryJob as NtfJ
+      component NotificationService as NtfS
+      component DeliveryLogRepository as LogR
+    }
+  }
+
+  database "Event Ticketing DB" as DB
+}
+
+component "Payment Gateway" <<external>> as PG
+component "Email Service" <<external>> as ES
+
+interface "REST /api" as IRest
+interface "IAuth" as IAuth
+interface "ICatalog" as ICat
+interface "IPromotions" as IPromo
+interface "IBooking" as IBk
+interface "IPayments" as IPay
+interface "INotifications" as INtf
+interface "Payments API" as IPG
+interface "Email API" as IEmail
+
+' --- вхід ---
+User --> UI
+UI --( IRest
+pHttp -() IRest
+pHttp --> GW
+
+' --- gateway маршрутизує до контролерів ---
+GW --( IAuth
+AuthS -() IAuth
+GW .> AuthC
+GW .> EvC
+GW .> PrC
+GW .> BkC
+GW .> RvC
+GW .> AdC
+
+' --- всередині модулів ---
+AuthC .> AuthS
+AuthS .> CustR
+EvC .> EvS
+EvS .> EvR
+EvS .> LocR
+PrC .> PrS
+PrS .> PrR
+BkC .> BkS
+BkJ .> BkS
+BkS .> SeatR
+BkS .> TckR
+PaySvc .> PayR
+RvC .> RvS
+RvS .> RvR
+AdC .> AdS
+NtfJ .> NtfS
+NtfS .> LogR
+
+' --- між модулями: лише контракти ---
+EvS -() ICat
+PrS -() IPromo
+BkS -() IBk
+PaySvc -() IPay
+NtfS -() INtf
+
+BkS --( ICat
+BkS --( IPromo
+BkS --( IPay
+BkS --( INtf
+RvS --( IBk
+AdS --( ICat
+AdS --( IBk
+AdS --( IPay
+AdS --( INtf
+
+' --- зовнішні системи ---
+PaySvc .> pPsp
+pPsp --( IPG
+PG -() IPG
+NtfS .> pMail
+pMail --( IEmail
+ES -() IEmail
+
+' --- БД: порт на модуль ---
+CustR .> pS1
+EvR .> pS2
+PrR .> pS3
+TckR .> pS4
+PayR .> pS5
+RvR .> pS6
+LogR .> pS7
+pS1 --> DB
+pS2 --> DB
+pS3 --> DB
+pS4 --> DB
+pS5 --> DB
+pS6 --> DB
+pS7 --> DB
+
+' --- порядок модулів зверху вниз (партнери по контрактах поруч) ---
+PrC -[hidden]down- EvC
+EvC -[hidden]down- BkC
+BkC -[hidden]down- PaySvc
+PaySvc -[hidden]down- NtfJ
+NtfJ -[hidden]down- AdC
+AdC -[hidden]down- RvC
+RvC -[hidden]down- AuthC
+
+@enduml
