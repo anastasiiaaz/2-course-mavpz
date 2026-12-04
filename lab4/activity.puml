@@ -33,11 +33,10 @@ endif
 :Enter payment details;
 
 |System|
-:Send payment request>
+:Request payment processing;
 
 |Payment Gateway|
 :Process payment;
-:Send payment result>
 
 |System|
 if (Payment result?) then ([failed])
